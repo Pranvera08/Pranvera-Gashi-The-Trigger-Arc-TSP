@@ -1,0 +1,6 @@
+# Algoritmet (src/main.py, sa, grasp, ils, ekzakt) përdorin vetëm Python 3.10+ standard.
+# Këto nevojiten vetëm për grafikët dhe testet statistikore:
+numpy>=1.24
+pandas>=2.0
+matplotlib>=3.7
+scipy>=1.10

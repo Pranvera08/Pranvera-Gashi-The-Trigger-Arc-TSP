@@ -1,10 +1,13 @@
 """
 Ndërtimi i rrugëve:
-- nderto_rruge_fillestare: backtracking (greedy sipas kostos bazë + kthim pas),
-  zgjidhja fillestare për SA dhe ILS;
+- nderto_pikenisjen: zgjidhja fillestare për SA dhe ILS (më e lira nga disa
+  ndërtime greedy me trigger-a);
+- nderto_rruge_fillestare: backtracking (greedy sipas kostos bazë + kthim pas,
+  me Warnsdorff për grafe të rralla), rezervë kur ndërtimi greedy dështon;
 - nderto_grasp: ndërtim greedy i rastësishëm me RCL, që përdor koston e
   VËRTETË me trigger-a (faza e parë e GRASP).
 """
+import random
 
 
 def nderto_rruge_fillestare(n, harqet):
@@ -331,3 +334,31 @@ def nderto_grasp(ktx, alfa, g, me_prerje=False):
 
     rruga.append(0)
     return rruga
+
+def nderto_pikenisjen(ktx, provat=50, seed=0):
+    """
+    Pikënisja për SA dhe ILS: më e lira nga disa ndërtime greedy me trigger-a.
+
+    Prova e parë është greedy i pastër (alfa = 0), të tjerat kanë pak rastësi
+    (alfa deri në 0.1). Nëse ndërtimi i thjeshtë nuk ka sukses (grafe të rralla),
+    provohet me prerje. Backtracking-u/Warnsdorff mbetet vetëm rezervë.
+
+    Arsyeja: rruga e backtracking-ut zgjedh harqet vetëm sipas kostos bazë dhe
+    nuk i sheh trigger-at. Te grf111, grf113 dhe grf133 kjo i linte SA dhe ILS
+    4-9% larg më të mirës, sepse nuk arrinin të dilnin nga ajo zonë.
+    """
+    from kosto import Gjendja
+    g = random.Random(seed)
+    me_e_mira = None
+    for me_prerje in (False, True):
+        for i in range(provat):
+            alfa = 0.0 if i == 0 else g.uniform(0.0, 0.1)
+            rruga = nderto_grasp(ktx, alfa, g, me_prerje=me_prerje)
+            if rruga is None:
+                continue
+            kosto = Gjendja(ktx, rruga).kosto
+            if me_e_mira is None or kosto < me_e_mira[0]:
+                me_e_mira = (kosto, rruga)
+        if me_e_mira is not None:
+            return me_e_mira[1]
+    return nderto_rruge_fillestare(ktx.n, ktx.harqet)

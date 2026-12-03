@@ -32,7 +32,7 @@ from grasp import grasp
 from ils import iterated_local_search
 from instanca import ngarko
 from kosto import llogarit_koston
-from ndertimi import nderto_rruge_fillestare
+from ndertimi import nderto_pikenisjen
 from sa import simulated_annealing
 import permireso
 
@@ -53,7 +53,7 @@ def _pergatit(skedari):
     global _KTX, _RRUGA_FILLESTARE, _SKEDARI
     if _SKEDARI != skedari:
         _KTX = ngarko(skedari)
-        _RRUGA_FILLESTARE = nderto_rruge_fillestare(_KTX.n, _KTX.harqet)
+        _RRUGA_FILLESTARE = nderto_pikenisjen(_KTX)
         _SKEDARI = skedari
 
 
