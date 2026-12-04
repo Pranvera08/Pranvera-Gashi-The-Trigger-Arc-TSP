@@ -16,7 +16,7 @@ përcaktuar si trigger. Vlen vetëm trigger-i i fundit i kaluar para harkut.
 | GRASP | `src/grasp.py` | Ndërtim greedy i rastësishëm me RCL (me kosto të vërtetë me trigger-a) + kërkim lokal, i përsëritur |
 | Iterated Local Search (ILS) | `src/ils.py` | Kërkim lokal → perturbim → kërkim lokal, duke ruajtur më të mirën |
 
-Zgjidhja fillestare për SA dhe ILS ndërtohet me backtracking (`src/ndertimi.py`).
+Zgjidhja fillestare për SA dhe ILS është më e lira nga 50 ndërtime greedy që i llogarisin trigger-at (`nderto_pikenisjen` te `src/ndertimi.py`); backtracking-u me rregullin e Warnsdorff-it mbetet rezervë për grafe të rralla.
 
 ## Struktura
 
@@ -24,16 +24,31 @@ Zgjidhja fillestare për SA dhe ILS ndërtohet me backtracking (`src/ndertimi.py
 - `src/instanca.py`: leximi i instancës (tabela kompakte e trigger-ave) dhe përgatitja e indekseve
 - `src/kosto.py`: llogaritja e kostos (vlerësim i pjesshëm + ndërprerje e hershme)
 - `src/levizjet.py`: lëvizjet insertion/swap, perturbimi dhe kërkimi lokal
-- `src/ndertimi.py`: backtracking dhe ndërtimi i GRASP
+- `src/ndertimi.py`: pikënisja greedy, backtracking/Warnsdorff dhe ndërtimi i GRASP
 - `src/sa.py`, `src/grasp.py`, `src/ils.py`: algoritmet
 - `src/permireso.py`: post-optimizimi (ILS nga zgjidhja më e mirë e njohur)
+- `src/ekzakt.py`: Branch and Bound për instanca të vogla (optimumi i provuar)
+- `src/grafiket.py`: nxjerr grafikët e raportit te `docs/figurat/`
+- `src/statistika.py`: testet statistikore (Friedman, Wilcoxon) → `results/statistika.csv`
+- `src/kompleksiteti.py`: matja empirike e kohës së vlerësimit të kostos → `results/kompleksiteti.csv`
+- `tests/test_projekti.py`: teste automatike
 - `instances/`: instancat e konkursit MESS 2024: grupi i parë `grf1`–`grf21` (`grf15.txt` dhe `grf16.txt` janë shumë të mëdha dhe nuk ruhen në Git; `grf19`–`grf21` janë kopje të `grf2`, `grf8`, `grf14`) dhe grupi i dytë `grf101`–`grf134`
 - `results/<algoritmi>/`: rezultatet për secilin algoritëm veç e veç (shih më poshtë)
 - `results/krahasimi.csv`: krahasimi i tre algoritmeve për çdo instancë
 - `results/me_te_mirat_e_njohura/`: rekordet e post-optimizimit
+- `results/ekzakt/`: rezultatet e Branch and Bound
+- `results/pa_pikenisje_greedy/`: provat para pikënisjes greedy (për krahasimin para/pas)
 - `results/sa_v1/`: rezultatet e versionit të parë (kodi i tij gjendet në historinë e Git-it)
 - `notebooks/Trigger_Arc_TSP_Kaggle.ipynb`: e ekzekuton `main.py` në Kaggle dhe i analizon rezultatet (tabela dhe grafikë)
 - `REPORT.md`: raporti i projektit
+
+## Instalimi
+
+Algoritmet kërkojnë vetëm Python 3.10 ose më të ri, pa librari shtesë. Për grafikët dhe testet statistikore:
+
+```bash
+py -m pip install -r requirements.txt
+```
 
 ## Si ekzekutohet
 
@@ -50,12 +65,23 @@ python src/main.py grf1 --seeds 1 2 3 --koha 10 --procese 4
 - `--seeds`: cilat seed-e (parazgjedhje 1 2 3 4 5)
 - `--procese`: sa prova ekzekutohen paralelisht (parazgjedhje: numri i bërthamave)
 
+## Branch and Bound, testet dhe grafikët
+
+```bash
+py src/ekzakt.py grf101 grf103 --koha 120     # optimumi i provuar për instanca të vogla
+py -m unittest discover -s tests -v           # testet automatike
+py src/grafiket.py                            # grafikët (kërkon pandas dhe matplotlib)
+py src/statistika.py                          # testet statistikore (kërkon scipy)
+py src/kompleksiteti.py                       # matja empirike e kompleksitetit
+```
+
 ## Post-optimizimi ("përmirëso")
 
 Pas eksperimenteve, zgjidhjet më të mira mund të përmirësohen edhe më shumë: ILS-i niset nga zgjidhja më e mirë e njohur për çdo instancë (nga SA, GRASP, ILS, SA v1 ose rekordi i mëparshëm), me disa seed-e paralelisht, në disa raunde.
 
 ```bash
-python src/main.py te_gjitha --permireso --koha 60 --raunde 3
+python src/main.py te_gjitha --permireso --koha 60 --raunde 3      # ekzekutimi i parë
+python src/main.py te_gjitha --permireso --koha 120 --raunde 5     # ekzekutimi i dytë
 ```
 
 Rekordet ruhen te `results/me_te_mirat_e_njohura/` (`grf*.txt`, `historia.csv`, `permbledhja.csv`). Rezultatet e `results/sa`, `grasp` dhe `ils` nuk preken, prandaj krahasimi i algoritmeve mbetet i drejtë. Çdo ekzekutim i ri vazhdon nga rekordet e fundit.
@@ -69,7 +95,7 @@ Rezultatet përfundimtare janë marrë në Kaggle (CPU me 4 bërthama), me noteb
 3. `grf15.txt` dhe `grf16.txt` shtohen si Dataset me *Add Input*.
 4. *Save Version → Save & Run All*; rezultatet shkarkohen nga *Output* si `rezultatet.zip`.
 
-Notebook-u në Kaggle: [linku i notebook-ut publik]
+Notebook-u në Kaggle: https://www.kaggle.com/code/pranveragashi18/trigger-arc-tsp-sa-grasp-ils-1
 
 ## Përmbledhja e rezultateve
 
@@ -77,9 +103,11 @@ Notebook-u në Kaggle: [linku i notebook-ut publik]
 
 | | SA | GRASP | ILS |
 |---|---:|---:|---:|
-| Fitore sipas mesatares (52 instanca unike) | 2 | 9 | **34** |
-| Gap-i mesatar ndaj më të mirës së njohur | 1.40% | **0.62%** | 0.68% |
-| Gap-i mediane | 0.44% | 0.28% | **0.13%** |
+| Fitore sipas mesatares (52 instanca unike) | 1 | 8 | **34** |
+| Gap-i mesatar ndaj zgjidhjes më të mirë të njohur | 1.15% | 0.97% | **0.67%** |
+| Gap-i median | 0.52% | 0.38% | **0.21%** |
+
+Branch and Bound e provoi optimumin në 7 instanca të vogla, dhe zgjidhja më e mirë e njohur përputhet me të në të 7. Me post-optimizim u gjetën rekorde të reja në 32 nga 52 instanca.
 
 ## Rezultatet
 

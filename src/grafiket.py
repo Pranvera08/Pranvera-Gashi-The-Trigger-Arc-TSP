@@ -28,11 +28,21 @@ def numri(emri):
     return int(emri[3:])
 
 
-def lexo_provat():
-    d = pd.concat([pd.read_csv(REZ / a / "provat.csv").assign(alg=a) for a in ALG])
+def rekordet():
+    """Zgjidhja më e mirë e njohur për çdo instancë (pas post-optimizimit)."""
+    p = pd.read_csv(REZ / "me_te_mirat_e_njohura" / "permbledhja.csv")
+    return p.set_index("instanca")["rekordi"]
+
+
+def lexo_provat(dosja=None):
+    """Provat me 60 s; gap-i llogaritet ndaj zgjidhjes më të mirë të njohur."""
+    if dosja is None:
+        d = pd.concat([pd.read_csv(REZ / a / "provat.csv").assign(alg=a) for a in ALG])
+    else:
+        d = pd.concat([pd.read_csv(dosja / f"{a}_provat.csv").assign(alg=a) for a in ALG])
     d = d[(d["koha_max"] == 60.0) & ~d["instanca"].isin(KOPJE)].copy()
     d["grupi"] = np.where(d["instanca"].map(numri) > 100, 2, 1)
-    d["me_e_mira"] = d.groupby("instanca")["kosto"].transform("min")
+    d["me_e_mira"] = d["instanca"].map(rekordet())
     d["gap"] = (d["kosto"] - d["me_e_mira"]) / d["me_e_mira"] * 100
     return d
 
@@ -48,8 +58,8 @@ def gap_sipas_instancave(d, grupi, emri_skedarit):
     ax.set_xticks(x)
     ax.set_xticklabels(g.index, rotation=60 if grupi == 2 else 45, ha="right")
     ax.set_ylabel("Gap mesatar (%)")
-    ax.set_title(f"Grupi {'i parë' if grupi == 1 else 'i dytë'}: gap-i mesatar ndaj më të mirës "
-                 f"së njohur (5 seed-e, 60 s)")
+    ax.set_title(f"Grupi {'i parë' if grupi == 1 else 'i dytë'}: gap-i mesatar ndaj zgjidhjes më të mirë "
+                 f"të njohur (5 seed-e, 60 s)")
     ax.grid(axis="y", alpha=0.3)
     ax.legend(frameon=False)
     fig.tight_layout()
@@ -107,6 +117,33 @@ def konvergjenca(instanca, koha=60.0):
     plt.close(fig)
 
 
+def para_pas():
+    """Krahasimi i SA dhe ILS para dhe pas pikënisjes greedy (gap mesatar)."""
+    para = lexo_provat(REZ / "pa_pikenisje_greedy")
+    pas = lexo_provat()
+    grupet = [("sa", 1), ("sa", 2), ("ils", 1), ("ils", 2)]
+    etiketat = [f"{EMRAT[a]}\ngrupi {'i parë' if g == 1 else 'i dytë'}" for a, g in grupet]
+    v_para = [para[(para["alg"] == a) & (para["grupi"] == g)]["gap"].mean() for a, g in grupet]
+    v_pas = [pas[(pas["alg"] == a) & (pas["grupi"] == g)]["gap"].mean() for a, g in grupet]
+    fig, ax = plt.subplots(figsize=(8, 4.4))
+    x = np.arange(len(grupet))
+    w = 0.36
+    b1 = ax.bar(x - w / 2, v_para, width=w * 0.94, color="#b8bcc6", label="Para (pikënisje me backtracking)")
+    b2 = ax.bar(x + w / 2, v_pas, width=w * 0.94, color="#2a78d6", label="Pas (pikënisje greedy)")
+    for b in list(b1) + list(b2):
+        ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.04, f"{b.get_height():.2f}%",
+                ha="center", va="bottom", fontsize=9, color="#333333")
+    ax.set_xticks(x)
+    ax.set_xticklabels(etiketat)
+    ax.set_ylabel("Gap mesatar (%)")
+    ax.set_title("Efekti i pikënisjes greedy te SA dhe ILS (5 seed-e, 60 s)")
+    ax.grid(axis="y", alpha=0.3)
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(DALJA / "para_pas_pikenisjes.png", dpi=150)
+    plt.close(fig)
+
+
 def main():
     DALJA.mkdir(parents=True, exist_ok=True)
     d = lexo_provat()
@@ -115,6 +152,8 @@ def main():
     boxplot(d)
     konvergjenca("grf13")
     konvergjenca("grf134")
+    if (REZ / "pa_pikenisje_greedy").exists():
+        para_pas()
     print("Grafikët u ruajtën te:", DALJA)
 
 
