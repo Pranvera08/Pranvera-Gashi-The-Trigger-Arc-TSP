@@ -10,7 +10,8 @@ Testet kontrollojnë:
   - vlerësimin e pjesshëm (prefiksi) kundrejt vlerësimit të plotë;
   - që lëvizjet dhe ndërtimet japin gjithmonë cikle Hamiltonian të vlefshëm;
   - që të tre algoritmet kthejnë rrugë të vlefshme me kosto të saktë;
-  - që Branch and Bound jep optimumin e saktë (krahasuar me provë të plotë).
+  - që Branch and Bound jep optimumin e saktë (krahasuar me provë të plotë);
+  - që pjesa në C (shpejt.c) jep të njëjtën kosto si Python-i (nëse ka gcc).
 """
 import itertools
 import random
@@ -29,6 +30,7 @@ from kosto import Gjendja, kontrollo_rrugen, llogarit_koston, vlereso_nga  # noq
 from levizjet import levizje_e_rastit                       # noqa: E402
 from ndertimi import nderto_grasp, nderto_pikenisjen, nderto_rruge_fillestare  # noqa: E402
 from sa import simulated_annealing                          # noqa: E402
+import shpejt                                               # noqa: E402
 
 INST = DOSJA / "instances"
 
@@ -154,6 +156,26 @@ class TestAlgoritmet(unittest.TestCase):
                 self.kontrollo(ktx, grasp(ktx, seed=1, koha_max=1))
             with self.subTest(instanca=emri, alg="ils"):
                 self.kontrollo(ktx, iterated_local_search(ktx, r0, seed=1, koha_max=1))
+
+
+@unittest.skipUnless(shpejt.aktive(), "pjesa në C nuk është e kompiluar (s'ka gcc)")
+class TestPjesaNeC(unittest.TestCase):
+    def test_kosto_c_si_python(self):
+        for emri in ("demo", "grf1", "grf13", "grf116"):
+            ktx = ngarko(INST / f"{emri}.txt")
+            for r in rruge_te_rastit(ktx, 30):
+                with self.subTest(instanca=emri):
+                    self.assertAlmostEqual(shpejt.kosto_c(ktx, r), llogarit_koston(ktx, r), places=6)
+
+    def test_kerkim_lokal_c(self):
+        for emri in ("grf1", "grf116"):
+            ktx = ngarko(INST / f"{emri}.txt")
+            r0 = nderto_rruge_fillestare(ktx.n, ktx.harqet)
+            r, kosto, _ = shpejt.kerkim_lokal_c(ktx, r0, ktx.n - 2, 10, 7)
+            kontrollo_rrugen(ktx, r)
+            with self.subTest(instanca=emri):
+                self.assertAlmostEqual(kosto, llogarit_koston(ktx, r), places=6)
+                self.assertLessEqual(kosto, llogarit_koston(ktx, r0) + 1e-9)
 
 
 class TestEkzakt(unittest.TestCase):

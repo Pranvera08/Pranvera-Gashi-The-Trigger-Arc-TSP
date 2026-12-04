@@ -14,6 +14,8 @@ një segment dhe i ndryshon harqet.
 """
 import time
 
+import shpejt
+
 
 def levizje_insertion(nyjet, hs, g, maks_segment):
     """Heq një segment me 1 .. maks_segment nyje dhe e fut në një pozitë tjetër."""
@@ -84,10 +86,22 @@ def kerkim_lokal(ktx, gjendja, g, maks_segment, koha_fund, vlereso_nga):
     Falë ndërprerjes së hershme (kufiri = kostoja aktuale), shumica e
     kandidatëve të këqij refuzohen pa e llogaritur gjithë rrugën.
     Kthen numrin e përmirësimeve.
+
+    Nëse pjesa në C është e disponueshme (shpejt.py), cikli ekzekutohet atje;
+    përndryshe në Python, me të njëjtën logjikë.
     """
     hs = ktx.hs
     n = ktx.n
     maks_segment = max(1, min(maks_segment, n - 2))
+
+    if shpejt.aktive():
+        # e njëjta lagje dhe i njëjti rregull, por cikli në C (shpejt.c)
+        nyjet, _, permiresime = shpejt.kerkim_lokal_c(
+            ktx, gjendja.nyjet, maks_segment, koha_fund - time.perf_counter(),
+            g.getrandbits(63) | 1)
+        gjendja.prano(nyjet, vlereso_nga(ktx, None, nyjet, 0, bosh=True))
+        return permiresime
+
     permiresime = 0
 
     while time.perf_counter() < koha_fund:

@@ -241,6 +241,10 @@ def main():
         a.instancat = [INSTANCA_PARAZGJEDHUR]
         print(f"Asnjë instancë nuk u dha; po përdoret {INSTANCA_PARAZGJEDHUR}.")
 
+    import shpejt
+    print("Pjesa në C (shpejt.c):", "aktive" if shpejt.aktive()
+          else "jo aktive, po përdoret versioni në Python")
+
     if a.instancat == ["te_gjitha"]:
         emrat = sorted((f.stem for f in INSTANCAT.glob("grf*.txt")), key=_rendit)
     else:

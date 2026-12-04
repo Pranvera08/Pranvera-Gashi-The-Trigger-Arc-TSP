@@ -9,11 +9,15 @@ Pranimi: një kandidat më i keq me ndryshim d pranohet me probabilitet e^(-d/T)
 E njëjta gjë fitohet nëse zgjidhet u ~ U(0,1) PARA vlerësimit dhe pranohet
 kandidati kur d <= -T * ln(u). Kështu dihet që më parë kufiri
 kosto_aktuale - T * ln(u), dhe vlerësimi ndërpritet sapo e kalon atë.
+
+Nëse pjesa në C është e disponueshme (shpejt.py), i njëjti cikël ekzekutohet
+atje; përndryshe në Python.
 """
 import math
 import random
 import time
 
+import shpejt
 from kosto import Gjendja, vlereso_nga
 from levizjet import levizje_e_rastit
 
@@ -36,6 +40,19 @@ def simulated_annealing(ktx, rruga_fillestare, seed=1, koha_max=60.0,
     T0 = ktx.kosto_mesatare * 0.5
     T1 = ktx.kosto_mesatare * 0.001
     T = T0
+
+    if shpejt.aktive() and iteracione >= 10**9:
+        # i njëjti algoritëm, me ciklin në C (shpejt.c)
+        rruga, kosto, kryer, historia = shpejt.sa_c(
+            ktx, aktuale.nyjet, maks_segment, koha_max, g.getrandbits(63) | 1,
+            T0, T1, kufiri_pa_permiresim)
+        return {
+            "rruga": rruga,
+            "kosto": kosto,
+            "kosto_fillestare": kosto_fillestare,
+            "iteracione": kryer,
+            "historia": historia,
+        }
 
     fillimi = time.perf_counter()
     pa_permiresim = 0
