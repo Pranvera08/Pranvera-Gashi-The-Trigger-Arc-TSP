@@ -1,7 +1,7 @@
 """
 Simulated Annealing (versioni i përmirësuar).
 
-Ndryshimet nga versioni i parë (ta_tsp.py):
+Ndryshimet nga versioni i parë (rezultatet te results/sa_v1, kodi në historinë e Git-it):
 - segmentet e insertion deri në n/2 nyje (jo vetëm 1-3);
 - vlerësim i pjesshëm dhe ndërprerje e hershme.
 
