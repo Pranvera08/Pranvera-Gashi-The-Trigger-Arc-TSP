@@ -117,31 +117,45 @@ def konvergjenca(instanca, koha=60.0):
     plt.close(fig)
 
 
-def para_pas():
-    """Krahasimi i SA dhe ILS para dhe pas pikënisjes greedy (gap mesatar)."""
-    para = lexo_provat(REZ / "pa_pikenisje_greedy")
-    pas = lexo_provat()
-    grupet = [("sa", 1), ("sa", 2), ("ils", 1), ("ils", 2)]
+def _krahaso(para, pas, grupet, etiketa_para, etiketa_pas, titulli, skedari):
     etiketat = [f"{EMRAT[a]}\ngrupi {'i parë' if g == 1 else 'i dytë'}" for a, g in grupet]
     v_para = [para[(para["alg"] == a) & (para["grupi"] == g)]["gap"].mean() for a, g in grupet]
     v_pas = [pas[(pas["alg"] == a) & (pas["grupi"] == g)]["gap"].mean() for a, g in grupet]
-    fig, ax = plt.subplots(figsize=(8, 4.4))
+    fig, ax = plt.subplots(figsize=(4.0 + 1.3 * len(grupet), 4.4))
     x = np.arange(len(grupet))
     w = 0.36
-    b1 = ax.bar(x - w / 2, v_para, width=w * 0.94, color="#b8bcc6", label="Para (pikënisje me backtracking)")
-    b2 = ax.bar(x + w / 2, v_pas, width=w * 0.94, color="#2a78d6", label="Pas (pikënisje greedy)")
+    b1 = ax.bar(x - w / 2, v_para, width=w * 0.94, color="#b8bcc6", label=etiketa_para)
+    b2 = ax.bar(x + w / 2, v_pas, width=w * 0.94, color="#2a78d6", label=etiketa_pas)
     for b in list(b1) + list(b2):
         ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.04, f"{b.get_height():.2f}%",
                 ha="center", va="bottom", fontsize=9, color="#333333")
     ax.set_xticks(x)
     ax.set_xticklabels(etiketat)
     ax.set_ylabel("Gap mesatar (%)")
-    ax.set_title("Efekti i pikënisjes greedy te SA dhe ILS (5 seed-e, 60 s)")
+    ax.set_title(titulli)
     ax.grid(axis="y", alpha=0.3)
     ax.legend(frameon=False)
     fig.tight_layout()
-    fig.savefig(DALJA / "para_pas_pikenisjes.png", dpi=150)
+    fig.savefig(DALJA / skedari, dpi=150)
     plt.close(fig)
+
+
+def para_pas():
+    """SA dhe ILS para dhe pas pikënisjes greedy (të dyja në Python)."""
+    _krahaso(lexo_provat(REZ / "pa_pikenisje_greedy"), lexo_provat(REZ / "versioni_python"),
+             [("sa", 1), ("sa", 2), ("ils", 1), ("ils", 2)],
+             "Para (pikënisje me backtracking)", "Pas (pikënisje greedy)",
+             "Efekti i pikënisjes greedy te SA dhe ILS (Python, 5 seed-e, 60 s)",
+             "para_pas_pikenisjes.png")
+
+
+def python_c():
+    """Të tre algoritmet: versioni në Python kundrejt atij me pjesën në C."""
+    _krahaso(lexo_provat(REZ / "versioni_python"), lexo_provat(),
+             [(a, g) for a in ALG for g in (1, 2)],
+             "Python", "Python + C",
+             "Efekti i pjesës në C (5 seed-e, 60 s, e njëjta logjikë)",
+             "python_c.png")
 
 
 def main():
@@ -152,8 +166,10 @@ def main():
     boxplot(d)
     konvergjenca("grf13")
     konvergjenca("grf134")
-    if (REZ / "pa_pikenisje_greedy").exists():
+    if (REZ / "pa_pikenisje_greedy").exists() and (REZ / "versioni_python").exists():
         para_pas()
+    if (REZ / "versioni_python").exists():
+        python_c()
     print("Grafikët u ruajtën te:", DALJA)
 
 

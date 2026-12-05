@@ -65,6 +65,8 @@ def lib():
         L.tatsp_sa.restype = ctypes.c_longlong
         L.tatsp_sa.argtypes = [i, i, P(d), P(d), P(i), P(i), i, d, u64, d, d, i,
                                P(d), P(d), P(d), i, P(i)]
+        L.tatsp_mat_kohen.restype = d
+        L.tatsp_mat_kohen.argtypes = [i, i, P(d), P(d), P(i), P(i), i, i]
         _LIB = L
     except OSError:
         _LIB = None
@@ -133,3 +135,12 @@ def sa_c(ktx, nyjet, maks_segment, koha_max, seed, T0, T1, kufiri_pa, hist_max=2
         raise MemoryError("Simulated Annealing në C dështoi.")
     historia = [(ht[k], hk[k]) for k in range(hn.value)]
     return list(r), kosto.value, it, historia
+
+
+def mat_kohen_c(ktx, rrugat, perseritje):
+    """Koha mesatare (sekonda) e një vlerësimi të plotë në C, pa kohën e ctypes."""
+    t = _te_dhenat(ktx)
+    bashke = [v for r in rrugat for v in r]
+    arr = (ctypes.c_int * len(bashke))(*bashke)
+    return lib().tatsp_mat_kohen(ktx.n, ktx.m, t["p_tab"], t["p_baze"], t["p_hsm"], arr,
+                                 len(rrugat), int(perseritje))

@@ -18,11 +18,14 @@ përcaktuar si trigger. Vlen vetëm trigger-i i fundit i kaluar para harkut.
 
 Zgjidhja fillestare për SA dhe ILS është më e lira nga 50 ndërtime greedy që i llogarisin trigger-at (`nderto_pikenisjen` te `src/ndertimi.py`); backtracking-u me rregullin e Warnsdorff-it mbetet rezervë për grafe të rralla.
 
+Ciklet më të rënda (vlerësimi i kostos, kërkimi lokal dhe cikli i SA-së) janë edhe në C (`src/shpejt.c`), me të njëjtën logjikë. Python-i e kompilon vetë me `gcc` herën e parë dhe e thërret me `ctypes`; kështu algoritmet bëjnë 20–50 herë më shumë iteracione. Nëse nuk ka `gcc` (p.sh. në Windows), përdoret automatikisht versioni në Python. `main.py` shkruan në fillim cili version po përdoret.
+
 ## Struktura
 
 - `src/main.py`: pika hyrëse; ekzekuton algoritmet dhe ruan rezultatet
 - `src/instanca.py`: leximi i instancës (tabela kompakte e trigger-ave) dhe përgatitja e indekseve
 - `src/kosto.py`: llogaritja e kostos (vlerësim i pjesshëm + ndërprerje e hershme)
+- `src/shpejt.c`, `src/shpejt.py`: pjesa e shpejtë në C dhe lidhja me Python (ctypes)
 - `src/levizjet.py`: lëvizjet insertion/swap, perturbimi dhe kërkimi lokal
 - `src/ndertimi.py`: pikënisja greedy, backtracking/Warnsdorff dhe ndërtimi i GRASP
 - `src/sa.py`, `src/grasp.py`, `src/ils.py`: algoritmet
@@ -38,13 +41,14 @@ Zgjidhja fillestare për SA dhe ILS është më e lira nga 50 ndërtime greedy q
 - `results/me_te_mirat_e_njohura/`: rekordet e post-optimizimit
 - `results/ekzakt/`: rezultatet e Branch and Bound
 - `results/pa_pikenisje_greedy/`: provat para pikënisjes greedy (për krahasimin para/pas)
+- `results/versioni_python/`: provat me Python të pastër, pa pjesën në C (për krahasimin Python/C)
 - `results/sa_v1/`: rezultatet e versionit të parë (kodi i tij gjendet në historinë e Git-it)
 - `notebooks/Trigger_Arc_TSP_Kaggle.ipynb`: e ekzekuton `main.py` në Kaggle dhe i analizon rezultatet (tabela dhe grafikë)
 - `REPORT.md`: raporti i projektit
 
 ## Instalimi
 
-Algoritmet kërkojnë vetëm Python 3.10 ose më të ri, pa librari shtesë. Për grafikët dhe testet statistikore:
+Algoritmet kërkojnë vetëm Python 3.10 ose më të ri, pa librari shtesë; `gcc` është opsional (për pjesën në C). Për grafikët dhe testet statistikore:
 
 ```bash
 py -m pip install -r requirements.txt
@@ -103,11 +107,11 @@ Notebook-u në Kaggle: https://www.kaggle.com/code/pranveragashi18/trigger-arc-t
 
 | | SA | GRASP | ILS |
 |---|---:|---:|---:|
-| Fitore sipas mesatares (52 instanca unike) | 1 | 8 | **34** |
-| Gap-i mesatar ndaj zgjidhjes më të mirë të njohur | 1.15% | 0.97% | **0.67%** |
-| Gap-i median | 0.52% | 0.38% | **0.21%** |
+| Fitore sipas mesatares (52 instanca unike) | 6 | 3 | **31** |
+| Gap-i mesatar ndaj zgjidhjes më të mirë të njohur | 0.62% | 0.59% | **0.23%** |
+| Gap-i median | 0.21% | 0.32% | **0.08%** |
 
-Branch and Bound e provoi optimumin në 7 instanca të vogla, dhe zgjidhja më e mirë e njohur përputhet me të në të 7. Me post-optimizim u gjetën rekorde të reja në 32 nga 52 instanca.
+Rezultatet janë me pjesën në C (60 s, 5 seed-e, Kaggle). Me Python të pastër gap-i mesatar ishte 1.38% / 1.20% / 0.90%. Branch and Bound e provoi optimumin në 7 instanca të vogla, dhe zgjidhja më e mirë e njohur përputhet me të në të 7.
 
 ## Rezultatet
 

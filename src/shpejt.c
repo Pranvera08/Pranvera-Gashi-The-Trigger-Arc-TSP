@@ -340,3 +340,23 @@ EKSPORTO long long tatsp_sa(int n, int m, const double *tabela, const double *ba
     free(kand); free(pa); free(h_re); free(k_re);
     return it;
 }
+
+/* ---------- matja e kohës (për src/kompleksiteti.py) ---------- */
+/* Vlerëson 'perseritje' herë rrugët (numri rrugë njëra pas tjetrës, secila n+1
+ * nyje) dhe kthen kohën mesatare të një vlerësimi në sekonda. */
+EKSPORTO double tatsp_mat_kohen(int n, int m, const double *tabela, const double *baze,
+                                const int *hsm, const int *rrugat, int numri, int perseritje) {
+    Ktx c = {n, m, tabela, baze, hsm};
+    Gjendja gj;
+    if (!gjendja_e_re(&c, &gj)) return NAN;
+    volatile double shuma = 0.0;
+    double t0 = tani();
+    for (int k = 0; k < perseritje; k++) {
+        const int *r = rrugat + (size_t)(k % numri) * (n + 1);
+        gj.prefiksi[0] = 0.0;
+        shuma += vlereso_nga(&c, &gj, r, 0, INFINITY, gj.harqet, gj.kostot);
+    }
+    double t = (tani() - t0) / perseritje;
+    liro(&gj);
+    return t;
+}
